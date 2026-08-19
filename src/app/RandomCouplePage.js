@@ -273,6 +273,27 @@ function genotypeWithPhenotype(trait, genotype) {
   return `${genotype} → ${formatPhenotype(trait, phenotype)}`;
 }
 
+function genoClass(genotype) {
+  const upper0 = genotype[0] === genotype[0].toUpperCase();
+  const upper1 = genotype[1] === genotype[1].toUpperCase();
+  if (upper0 && upper1) return "AA";
+  if (!upper0 && !upper1) return "aa";
+  return "Aa";
+}
+
+// Sotto assegnazione "canonical", Bob e Alice sono sempre Aa (fenotipo
+// dominante) o aa (fenotipo recessivo): non esiste mai AA per loro, quindi
+// il loro genotipo è già del tutto determinato dal fenotipo visibile.
+// L'unico caso in cui il fenotipo del figlio NON basta a confermare la
+// compatibilità è Bob recessivo puro (aa) × Alice eterozigote (Aa): un padre
+// misterioso che dona l'allele dominante genera un figlio AA, identico a
+// vista a un figlio Aa (entrambi fenotipo dominante, entrambi ottenibili da
+// Bob×Alice come classe fenotipica) ma AA è geneticamente impossibile per
+// Bob. Serve il genotipo del figlio per accorgersene.
+function requiresDnaExam(bobGenotype, aliceGenotype) {
+  return genoClass(bobGenotype) === "aa" && genoClass(aliceGenotype) === "Aa";
+}
+
 function alleleExplanation(trait, childGenotype, bobGenotype) {
   const childAlleles = [...new Set(childGenotype.split(""))];
   const bobAlleles = new Set(bobGenotype.split(""));
@@ -311,8 +332,24 @@ function explainIncompatibility(child, bob, alice) {
       childDescription: genotypeWithPhenotype(trait, childGenotype),
       reason: alleleExplanation(trait, childGenotype, bob.genotype[trait]),
       compatible,
+      requiresDnaExam: requiresDnaExam(bob.genotype[trait], alice.genotype[trait]),
     };
   });
+}
+
+function dnaConfirmationTraitLabels(child, bob, alice) {
+  return explainIncompatibility(child, bob, alice)
+    .filter((row) => !row.compatible && row.requiresDnaExam)
+    .map((row) => row.label);
+}
+
+
+function PanelText({ children, title }) {
+  return (
+    <div style={styles.riskBox} title={title}>
+      {children}
+    </div>
+  );
 }
 
 function getChildCardStyle(child) {
@@ -330,6 +367,7 @@ export default function RandomCouplePage() {
   const [selectedSecretFather, setSelectedSecretFather] = useState(null);
   const [selectedExplanationChild, setSelectedExplanationChild] =
     useState(null);
+  const [videoOverviewOpen, setVideoOverviewOpen] = useState(false);
 
   const males = useMemo(
     () => catalog.filter((a) => a.sesso === "M"),
@@ -341,9 +379,22 @@ export default function RandomCouplePage() {
     [catalog],
   );
 
+  // Coppia di default scelta per mostrare tutte le casistiche di
+  // compatibilità in un solo colpo: capelli/pelle (aa×aa, escluso a vista se
+  // il figlio è dominante), occhi (Aa×Aa, sempre compatibile), cultura/vista
+  // (aa×Aa, caso dubbio — serve il genotipo per essere certi).
+  const DEFAULT_MALE_ID = 10;
+  const DEFAULT_FEMALE_ID = 3;
+
   const [pair, setPair] = useState(() => ({
-    male: createIndividual(males[0], "canonical"),
-    female: createIndividual(females[0], "canonical"),
+    male: createIndividual(
+      males.find((a) => a.id === DEFAULT_MALE_ID) ?? males[0],
+      "canonical",
+    ),
+    female: createIndividual(
+      females.find((a) => a.id === DEFAULT_FEMALE_ID) ?? females[0],
+      "canonical",
+    ),
   }));
 
   const [children, setChildren] = useState([]);
@@ -456,6 +507,22 @@ export default function RandomCouplePage() {
         Genera nuova coppia
       </button>
 
+      <div style={styles.videoOverviewButtonWrapper}>
+        <button
+          type="button"
+          onClick={() => setVideoOverviewOpen(true)}
+          style={styles.videoOverviewButton}
+        >
+          <img
+            src="https://img.youtube.com/vi/SRArX_RwVBs/hqdefault.jpg"
+            alt=""
+            style={styles.videoOverviewThumb}
+          />
+          <span style={styles.videoOverviewPlayIcon}>▶</span>
+          <span style={styles.videoOverviewLabel}>🎬 Guarda il video overview</span>
+        </button>
+      </div>
+
       <section style={styles.couple}>
         <ParentCard
           title="Bob"
@@ -472,7 +539,7 @@ export default function RandomCouplePage() {
         />
       </section>
 
-      <div style={styles.riskBox}>
+      <PanelText>
         <div>
           <strong>
             Fortuna teorica Bob/Alice: {(theoreticalLuckScore * 100).toFixed(1)}
@@ -485,7 +552,7 @@ export default function RandomCouplePage() {
             {coupleRiskEntry.descrizione}
           </div>
         )}
-      </div>
+      </PanelText>
 
       <hr style={styles.hr} />
 
@@ -558,13 +625,30 @@ export default function RandomCouplePage() {
               )}
             </p>
 
-            {child.fatherLabel === "misterioso" && (
-              <div style={styles.compatibilityBadge}>
-                {child.compatibleWithBob ? (
-                  "🟡 Compatibile con Bob"
-                ) : (
-                  <>
-                    <span>🔴 Incompatibile con Bob</span>
+            {child.fatherLabel === "misterioso" && (() => {
+              const dnaTraits = !child.compatibleWithBob
+                ? dnaConfirmationTraitLabels(child, pair.male, pair.female)
+                : [];
+              const dnaTooltip =
+                dnaTraits.length > 0
+                  ? `Tratti dubbi dal solo fenotipo: ${dnaTraits.join(", ")}`
+                  : undefined;
+
+              return (
+                <div style={styles.compatibilityBadge}>
+                  {child.compatibleWithBob ? (
+                    <span>🟡 Compatibile con Bob</span>
+                  ) : (
+                    <>
+                      <span>🔴 Incompatibile con Bob</span>
+                      {dnaTraits.length > 0 && (
+                        <span style={styles.dnaExamBadge} title={dnaTooltip}>
+                          🧬 solo il DNA lo rivela
+                        </span>
+                      )}
+                    </>
+                  )}
+                  {!child.compatibleWithBob && (
                     <button
                       type="button"
                       onClick={() => setSelectedExplanationChild(child)}
@@ -574,13 +658,38 @@ export default function RandomCouplePage() {
                     >
                       ℹ
                     </button>
-                  </>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              );
+            })()}
           </article>
         ))}
       </section>
+
+      <footer style={styles.dnaFooter}>
+        <PanelText>
+          <h3 style={styles.dnaFooterTitle}>🧬 Il badge &quot;solo il DNA lo rivela&quot;</h3>
+          <p style={styles.dnaFooterText}>
+            Per ogni tratto, se Bob è omozigote recessivo (es. <code>cc</code>)
+            e Alice è eterozigote (es. <code>Cc</code>), un figlio dal
+            fenotipo dominante può nascondere due genotipi possibili: uno
+            compatibile con Bob (<code>Cc</code>) e uno impossibile (
+            <code>CC</code>), fra loro indistinguibili guardando solo
+            l&apos;aspetto del figlio.
+          </p>
+          <p style={styles.dnaFooterText}>
+            Il badge
+            <span style={styles.dnaRevealPanelInline}>🧬 solo il DNA lo rivela</span>
+            compare solo quando questa ambiguità porta davvero
+            all&apos;esclusione di Bob: significa che, guardando il solo
+            fenotipo, il figlio sarebbe potuto sembrare compatibile, e solo il
+            genotipo nascosto rivela l&apos;incompatibilità reale. Quando
+            invece il figlio risulta comunque compatibile, non viene mostrato
+            nulla: è l&apos;esito più ordinario, senza nulla di sospetto da
+            indicare.
+          </p>
+        </PanelText>
+      </footer>
 
       {selectedSecretFather && (
         <Modal onClose={() => setSelectedSecretFather(null)}>
@@ -598,6 +707,20 @@ export default function RandomCouplePage() {
           alice={pair.female}
           onClose={() => setSelectedExplanationChild(null)}
         />
+      )}
+
+      {videoOverviewOpen && (
+        <Modal onClose={() => setVideoOverviewOpen(false)}>
+          <div style={styles.videoOverviewWrapper}>
+            <iframe
+              src="https://www.youtube.com/embed/SRArX_RwVBs?autoplay=1"
+              title="Cheat Stories — video overview"
+              style={styles.videoOverviewIframe}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+        </Modal>
       )}
     </main>
   );
@@ -625,22 +748,47 @@ function Modal({ children, onClose }) {
 function IncompatibilityModal({ child, bob, alice, onClose }) {
   const explanationRows = explainIncompatibility(child, bob, alice);
   const incompatibleRows = explanationRows.filter((row) => !row.compatible);
+  const dnaOnlyRows = explanationRows.filter(
+    (row) =>
+      row.compatible &&
+      row.requiresDnaExam &&
+      phenotypeFromGenotype(row.trait, row.childGenotype) !== TRAITS[row.trait].recessive,
+  );
   const compatibleCount = explanationRows.length - incompatibleRows.length;
+  const isExcluded = incompatibleRows.length > 0;
 
   return (
     <Modal onClose={onClose}>
       <div style={styles.explanationPanel}>
-        <h2 style={styles.explanationTitle}>Perché Bob è escluso</h2>
+        <h2 style={styles.explanationTitle}>
+          {isExcluded ? "Perché Bob è escluso" : "Perché serve il genotipo per confermare Bob"}
+        </h2>
 
         <p style={styles.explanationIntro}>
-          Figlio #{child.birthIndex}, Avatar #{child.avatar.id}. Sono stati
-          trovati {incompatibleRows.length} tratti incompatibili. Ne basta uno
-          solo per escludere Bob come padre biologico.
+          {isExcluded ? (
+            <>
+              Figlio #{child.birthIndex}, Avatar #{child.avatar.id}. Sono
+              stati trovati {incompatibleRows.length} tratti incompatibili.
+              Ne basta uno solo per escludere Bob come padre biologico.
+            </>
+          ) : (
+            <>
+              Figlio #{child.birthIndex}, Avatar #{child.avatar.id}. Tutti i
+              tratti sono compatibili con Bob, ma {dnaOnlyRows.length} di
+              essi lo erano solo grazie al genotipo nascosto: dal solo
+              fenotipo del figlio, Bob avrebbe potuto risultare escluso.
+            </>
+          )}
         </p>
 
         {incompatibleRows.map((row) => (
           <section key={row.trait} style={styles.incompatibilityTraitBox}>
-            <h3 style={styles.traitTitle}>{row.label}</h3>
+            <h3 style={styles.traitTitle}>
+              {row.label}
+              {row.requiresDnaExam && (
+                <span style={styles.dnaExamBadge}>🧬 solo il DNA lo rivela</span>
+              )}
+            </h3>
 
             <div style={styles.geneticComparison}>
               <strong>Bob × Alice possono generare:</strong>
@@ -659,6 +807,14 @@ function IncompatibilityModal({ child, bob, alice, onClose }) {
             <div style={styles.exclusionReason}>
               ✘ {row.reason} Questo tratto non è compatibile con Bob (
               {row.bobGenotype}) e Alice ({row.aliceGenotype}).
+              {row.requiresDnaExam && (
+                <>
+                  {" "}
+                  Dal solo fenotipo del figlio (dominante) questa esclusione
+                  non era rilevabile: Bob (omozigote recessivo) e un padre
+                  eterozigote avrebbero potuto generare lo stesso fenotipo.
+                </>
+              )}
             </div>
           </section>
         ))}
@@ -669,9 +825,41 @@ function IncompatibilityModal({ child, bob, alice, onClose }) {
           </p>
         )}
 
+        {dnaOnlyRows.map((row) => (
+          <section key={row.trait} style={styles.dnaExamTraitBox}>
+            <h3 style={styles.traitTitle}>
+              {row.label} <span style={styles.dnaExamBadge}>richiede esame del DNA</span>
+            </h3>
+
+            <div style={styles.geneticComparison}>
+              <strong>Il figlio ha:</strong>
+              <div>{row.childDescription}</div>
+            </div>
+
+            <div style={styles.exclusionReason}>
+              ✓ Compatibile con Bob ({row.bobGenotype}) e Alice (
+              {row.aliceGenotype}), ma solo a livello di genotipo: dal solo
+              fenotipo del figlio non si poteva escludere che fosse un
+              genotipo impossibile per Bob (Bob è omozigote recessivo, Alice
+              eterozigote — un padre dominante avrebbe potuto generare un
+              figlio geneticamente incompatibile ma fenotipicamente identico).
+            </div>
+          </section>
+        ))}
+
         <div style={styles.explanationConclusion}>
-          Conclusione: Bob è escluso perché almeno un genotipo del figlio non
-          può essere prodotto dall&apos;incrocio Bob × Alice.
+          {isExcluded ? (
+            <>
+              Conclusione: Bob è escluso perché almeno un genotipo del figlio
+              non può essere prodotto dall&apos;incrocio Bob × Alice.
+            </>
+          ) : (
+            <>
+              Conclusione: Bob non è escluso. Il genotipo reale del figlio
+              conferma la compatibilità, ma sul fenotipo da solo non ci si
+              poteva fidare per questo/i tratto/i.
+            </>
+          )}
         </div>
       </div>
     </Modal>
@@ -745,7 +933,8 @@ function ParentCard({
 
 const baseChildCard = {
   borderRadius: 12,
-  padding: 12,
+  padding: 14,
+  paddingBottom: 16,
   display: "flex",
   flexDirection: "column",
   alignItems: "center",
@@ -793,6 +982,65 @@ const styles = {
     display: "flex",
     gap: 12,
     flexWrap: "wrap",
+  },
+  videoOverviewButtonWrapper: {
+    display: "flex",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
+  videoOverviewButton: {
+    position: "relative",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 10,
+    padding: 6,
+    border: "1px solid #ddd",
+    borderRadius: 10,
+    background: "#fff",
+    cursor: "pointer",
+  },
+  videoOverviewThumb: {
+    width: 96,
+    height: 54,
+    objectFit: "cover",
+    borderRadius: 6,
+    display: "block",
+  },
+  videoOverviewPlayIcon: {
+    position: "absolute",
+    left: 6,
+    width: 96,
+    height: 54,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: 18,
+    color: "#fff",
+    background: "rgba(0,0,0,0.35)",
+    borderRadius: 6,
+  },
+  videoOverviewLabel: {
+    fontSize: 13,
+    fontWeight: 700,
+    color: "#222",
+    paddingRight: 8,
+  },
+  videoOverviewWrapper: {
+    position: "relative",
+    width: "min(90vw, 720px)",
+    paddingBottom: "min(50.625vw, 405px)", // 56.25% di width, calcolato esplicitamente
+    height: 0,
+    borderRadius: 12,
+    overflow: "hidden",
+    boxShadow: "0 2px 10px rgba(0,0,0,.15)",
+  },
+  videoOverviewIframe: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    border: 0,
   },
   couple: {
     display: "flex",
@@ -856,11 +1104,23 @@ const styles = {
   },
   riskBox: {
     marginTop: 10,
+    width: "100%",
+    boxSizing: "border-box",
     padding: 8,
     borderRadius: 10,
     background: "#fff7cc",
     border: "1px solid #d4b106",
     fontWeight: 700,
+  },
+  dnaRevealPanelInline: {
+    display: "inline-block",
+    margin: "0 6px",
+    padding: "2px 8px",
+    borderRadius: 10,
+    background: "#fff7cc",
+    border: "1px solid #d4b106",
+    fontWeight: 700,
+    verticalAlign: "middle",
   },
   parentTitle: {
     display: "flex",
@@ -915,9 +1175,16 @@ const styles = {
     lineHeight: 1.4,
   },
   compatibilityBadge: {
-    marginTop: 4,
+    marginTop: 8,
+    marginBottom: 2,
     fontSize: 12,
     fontWeight: 700,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    rowGap: 6,
   },
   linkButton: {
     border: 0,
@@ -1007,8 +1274,47 @@ const styles = {
     background: "#fff5f5",
     lineHeight: 1.6,
   },
+  dnaExamTraitBox: {
+    marginTop: 12,
+    padding: 12,
+    border: "1px solid #e0c15c",
+    borderRadius: 12,
+    background: "#fffdf3",
+    lineHeight: 1.6,
+  },
   traitTitle: {
     margin: "0 0 6px",
+  },
+  dnaExamBadge: {
+    fontSize: 12,
+    fontWeight: 700,
+    color: "#7a5c00",
+    background: "#fff3c4",
+    border: "1px solid #e0c15c",
+    borderRadius: 999,
+    padding: "2px 8px",
+    marginLeft: 8,
+    verticalAlign: "middle",
+    cursor: "default",
+  },
+  dnaFooter: {
+    marginTop: 40,
+  },
+  dnaFooterTitle: {
+    margin: "0 0 8px",
+    fontSize: 15,
+    textAlign: "center",
+    overflowWrap: "normal",
+    wordBreak: "normal",
+  },
+  dnaFooterText: {
+    margin: "8px 0",
+    fontSize: 13,
+    fontWeight: 400,
+    lineHeight: 1.6,
+    textAlign: "left",
+    overflowWrap: "normal",
+    wordBreak: "normal",
   },
   exclusionReason: {
     marginTop: 6,
