@@ -35,7 +35,7 @@ export default function ParentCard({ title, individual, female = false, heart = 
         </div>
 
         <div style={styles.genotypeSideBox}>
-          <strong>Genotipo nascosto</strong>
+          <strong>Genotipo</strong>
           <div>Capelli: {genotype.capelli}</div>
           <div>Pelle: {genotype.pelle}</div>
           <div>Occhi: {genotype.occhi}</div>

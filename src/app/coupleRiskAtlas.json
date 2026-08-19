@@ -5,7 +5,7 @@
     "records": 1024,
     "malePhenotypes": 32,
     "femalePhenotypes": 32,
-    "model": "Fenotipo fisso con genotipo canonico nascosto: fenotipo dominante -> eterozigote; fenotipo recessivo -> omozigote recessivo. Fortuna teorica = probabilità media che un figlio di Alice con un padre misterioso scelto tra i 32 fenotipi maschili resti compatibile con Bob.",
+    "model": "Fenotipo fisso con genotipo canonico visibile: fenotipo dominante -> eterozigote; fenotipo recessivo -> omozigote recessivo. Fortuna teorica = probabilità media che un figlio di Alice con un padre misterioso scelto tra i 32 fenotipi maschili resti compatibile con Bob.",
     "traits": {
       "capelli": {
         "dominant": "ricci",
