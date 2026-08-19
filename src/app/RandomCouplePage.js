@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { buildPhotoCatalog } from "./photoCatalogData";
 import AvatarSprite from "./AvatarSprite";
-import { createIndividual, TRAITS } from "./genetics";
 import coupleRiskAtlas from "./coupleRiskAtlas.json";
+import { createIndividual, TRAITS } from "./genetics";
+import { buildPhotoCatalog } from "./photoCatalogData";
 
 const MAX_CHILDREN = 256;
 const GENETIC_TRAITS = ["capelli", "pelle", "occhi", "cultura", "vista"];
@@ -15,8 +15,8 @@ function pickRandom(items) {
 
 function buildRandomPair(males, females) {
   return {
-    male: createIndividual(pickRandom(males)),
-    female: createIndividual(pickRandom(females)),
+    male: createIndividual(pickRandom(males), "canonical"),
+    female: createIndividual(pickRandom(females), "canonical"),
   };
 }
 
