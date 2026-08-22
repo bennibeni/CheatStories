@@ -162,6 +162,29 @@ h3 {
   outline-offset: 3px;
 }
 
+.projects-footer {
+  box-sizing: border-box;
+  width: min(680px, 100%);
+  margin: 18px auto 0;
+  padding: 14px 18px;
+  border: 1px solid #b9cee8;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.projects-footer a {
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.projects-footer a:hover,
+.projects-footer a:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 @media (max-width: 720px) {
   body {
     font-size: 10px;

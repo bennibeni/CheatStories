@@ -519,7 +519,9 @@ export default function RandomCouplePage() {
             style={styles.videoOverviewThumb}
           />
           <span style={styles.videoOverviewPlayIcon}>▶</span>
-          <span style={styles.videoOverviewLabel}>🎬 Guarda il video overview</span>
+          <span style={styles.videoOverviewLabel}>
+            🎬 Guarda il video overview
+          </span>
         </button>
       </div>
 
@@ -625,68 +627,71 @@ export default function RandomCouplePage() {
               )}
             </p>
 
-            {child.fatherLabel === "misterioso" && (() => {
-              const dnaTraits = !child.compatibleWithBob
-                ? dnaConfirmationTraitLabels(child, pair.male, pair.female)
-                : [];
-              const dnaTooltip =
-                dnaTraits.length > 0
-                  ? `Tratti dubbi dal solo fenotipo: ${dnaTraits.join(", ")}`
-                  : undefined;
+            {child.fatherLabel === "misterioso" &&
+              (() => {
+                const dnaTraits = !child.compatibleWithBob
+                  ? dnaConfirmationTraitLabels(child, pair.male, pair.female)
+                  : [];
+                const dnaTooltip =
+                  dnaTraits.length > 0
+                    ? `Tratti dubbi dal solo fenotipo: ${dnaTraits.join(", ")}`
+                    : undefined;
 
-              return (
-                <div style={styles.compatibilityBadge}>
-                  {child.compatibleWithBob ? (
-                    <span>🟡 Compatibile con Bob</span>
-                  ) : (
-                    <>
-                      <span>🔴 Incompatibile con Bob</span>
-                      {dnaTraits.length > 0 && (
-                        <span style={styles.dnaExamBadge} title={dnaTooltip}>
-                          🧬 solo il DNA lo rivela
-                        </span>
-                      )}
-                    </>
-                  )}
-                  {!child.compatibleWithBob && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedExplanationChild(child)}
-                      style={styles.infoButton}
-                      aria-label={`Spiega perché il figlio #${child.birthIndex} è incompatibile con Bob`}
-                      title="Spiega perché Bob è escluso"
-                    >
-                      ℹ
-                    </button>
-                  )}
-                </div>
-              );
-            })()}
+                return (
+                  <div style={styles.compatibilityBadge}>
+                    {child.compatibleWithBob ? (
+                      <span>🟡 Compatibile con Bob</span>
+                    ) : (
+                      <>
+                        <span>🔴 Incompatibile con Bob</span>
+                        {dnaTraits.length > 0 && (
+                          <span style={styles.dnaExamBadge} title={dnaTooltip}>
+                            🧬 solo il DNA lo rivela
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {!child.compatibleWithBob && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedExplanationChild(child)}
+                        style={styles.infoButton}
+                        aria-label={`Spiega perché il figlio #${child.birthIndex} è incompatibile con Bob`}
+                        title="Spiega perché Bob è escluso"
+                      >
+                        ℹ
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
           </article>
         ))}
       </section>
 
       <footer style={styles.dnaFooter}>
         <PanelText>
-          <h3 style={styles.dnaFooterTitle}>🧬 Il badge &quot;solo il DNA lo rivela&quot;</h3>
+          <h3 style={styles.dnaFooterTitle}>
+            🧬 Il badge &quot;solo il DNA lo rivela&quot;
+          </h3>
           <p style={styles.dnaFooterText}>
             Per ogni tratto, se Bob è omozigote recessivo (es. <code>cc</code>)
-            e Alice è eterozigote (es. <code>Cc</code>), un figlio dal
-            fenotipo dominante può nascondere due genotipi possibili: uno
-            compatibile con Bob (<code>Cc</code>) e uno impossibile (
-            <code>CC</code>), fra loro indistinguibili guardando solo
-            l&apos;aspetto del figlio.
+            e Alice è eterozigote (es. <code>Cc</code>), un figlio dal fenotipo
+            dominante può nascondere due genotipi possibili: uno compatibile con
+            Bob (<code>Cc</code>) e uno impossibile (<code>CC</code>), fra loro
+            indistinguibili guardando solo l&apos;aspetto del figlio.
           </p>
           <p style={styles.dnaFooterText}>
             Il badge
-            <span style={styles.dnaRevealPanelInline}>🧬 solo il DNA lo rivela</span>
+            <span style={styles.dnaRevealPanelInline}>
+              🧬 solo il DNA lo rivela
+            </span>
             compare solo quando questa ambiguità porta davvero
             all&apos;esclusione di Bob: significa che, guardando il solo
             fenotipo, il figlio sarebbe potuto sembrare compatibile, e solo il
-            genotipo nascosto rivela l&apos;incompatibilità reale. Quando
-            invece il figlio risulta comunque compatibile, non viene mostrato
-            nulla: è l&apos;esito più ordinario, senza nulla di sospetto da
-            indicare.
+            genotipo nascosto rivela l&apos;incompatibilità reale. Quando invece
+            il figlio risulta comunque compatibile, non viene mostrato nulla: è
+            l&apos;esito più ordinario, senza nulla di sospetto da indicare.
           </p>
         </PanelText>
       </footer>
@@ -722,6 +727,9 @@ export default function RandomCouplePage() {
           </div>
         </Modal>
       )}
+      <footer className="projects-footer">
+        <a href="https://links-page-bennibeni.vercel.app/">← All projects</a>
+      </footer>
     </main>
   );
 }
